@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBIT SHIFT · 손동작 아케이드</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b0d18;--card:#151827;--line:#2c3045;--muted:#a8adc7;--a:#c6ff65;--cyan:#63edff;--pink:#ffadc9}
+body{background:radial-gradient(ellipse at 45% 10%,#1c1c36,transparent 65%),var(--bg);color:#f7f7ff;margin:0;font:15px/1.55 Arial,"Malgun Gothic",sans-serif;min-height:100vh}
+main{width:min(1180px,94%);margin:auto;padding:26px 0}
+header,.row,.toolbar,.brand,.controls,.stat,.status{display:flex;align-items:center}
+header,.row,.toolbar{justify-content:space-between;gap:12px}
+header{margin-bottom:26px}
+.brand{gap:12px}
+h1{font:italic 1000 clamp(24px,3.2vw,42px)/1 Arial,sans-serif;letter-spacing:-2px;margin:0}
+h1 span{color:var(--a)}
+button,input{font:inherit;color:inherit;border:1px solid #363b56;background:#20243a;border-radius:12px;padding:11px 16px;min-height:46px}
+button{cursor:pointer;font-weight:700;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.16)}
+button:active{transform:translateY(2px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+button:disabled{cursor:wait;opacity:.6}
+#sound{font-size:13px;min-height:38px;padding:7px 13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:22px;background:var(--card);overflow:hidden}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);padding:16px 0}
+.stat{flex-direction:column;border-right:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat b{font:700 clamp(18px,2.4vw,26px)/1.3 Consolas,monospace}
+small,.kicker{color:var(--muted);font-size:12px;font-weight:700}
+.kicker{font:700 12px/1.4 Consolas,monospace;letter-spacing:1.7px;color:var(--a)}
+#score{color:var(--a)}
+.stage{position:relative;background:#19163c}
+#space{display:block;width:100%;aspect-ratio:2}
+#cover{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;background:#0809229c;text-align:center;gap:10px}
+#cover[hidden]{display:none}
+#cover strong{font-size:clamp(26px,5vw,58px);line-height:1.2}
+#summary{padding:0 10px;font-size:clamp(13px,1.8vw,18px);font-weight:700}
+#lifeBar{display:flex;align-items:center;justify-content:space-between;background:#101322;padding:9px 20px;gap:6px;color:#cad0ea;font-size:13px;font-weight:bold;border-bottom:1px solid var(--line)}
+#hearts{display:inline-block;margin-left:9px;letter-spacing:3px;color:#ff82a6;font:21px/1 "Segoe UI Symbol",sans-serif;vertical-align:middle}
+#lifeBar.danger{background:#391f32;color:#ffb4cc}
+#lifeBar b{font:700 16px Consolas,monospace}
+.pad{padding:20px}
+h2{margin:0;font-size:18px;letter-spacing:-.6px}
+.toolbar p{margin:4px 0 0}
+.primary{background:var(--a);color:#141823;border:0;min-width:138px;padding:14px 18px}
+.controls{gap:12px;margin-top:20px}
+.controls button{display:flex;align-items:center;gap:12px;flex:1;padding:14px;text-align:left;font-size:15px;color:#cfd2e6;background:#1c2033}
+.controls svg{width:32px;flex:none}
+.controls kbd{margin-left:auto;border:1px solid #ffffff3b;padding:1px 9px;border-radius:6px;font-size:18px}
+#up.on{border-color:var(--cyan);color:var(--cyan);background:#193441}
+#down.on{border-color:var(--pink);color:var(--pink);background:#392538}
+p{font-size:13px;color:var(--muted);margin:9px 0 14px}
+.status{font-size:12px;gap:7px;color:var(--muted)}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.status.live{color:var(--a)}
+.camera{background:repeating-linear-gradient(0deg,#0e1120,#0e1120 3px,#121529 4px);height:152px;margin:12px 0 8px;border-radius:14px;display:grid;place-items:center;overflow:hidden;position:relative}
+.camera canvas{width:152px;height:152px}
+#empty{text-align:center;color:var(--muted);font-size:13px}
+#empty svg{display:block;margin:0 auto 10px}
+#prediction{font-size:13px;font-weight:bold;color:var(--cyan);min-height:22px;text-align:center}
+label{display:block;font-size:13px;font-weight:bold;margin:16px 0 6px}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{font-size:14px;padding:10px 12px}
+#connect{flex:1;background:var(--a);color:#121626;border:0}
+#check{flex:none}
+#hint{min-height:40px;margin-bottom:0;overflow-wrap:anywhere}
+a{color:var(--cyan)}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+summary{font-size:14px;cursor:pointer;font-weight:bold}
+ol{font-size:13px;padding-left:20px;color:#c5c9de}
+li+li{margin-top:6px}
+.legend{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.legend h2{font-size:15px;margin:0 0 5px}
+.legend div{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.legend canvas{width:38px;height:38px}
+.legend b{margin-left:auto;font-size:13px;color:#ffe18c}
+.legend div:nth-of-type(2) b{color:var(--cyan)}
+.legend div:last-child b{color:#ff93ab}
+#lifeBar.hit{background:#5e1935}
+#lifeBar{transition:background .18s}
+#score.boost{color:var(--cyan)}
+footer{margin:20px auto;color:var(--muted);font-size:13px;text-align:center}
+@media(max-width:910px){.layout{grid-template-columns:1fr}aside .camera{height:150px}aside .camera canvas{height:150px;width:150px}main{max-width:800px}}
+@media(max-width:560px){main{padding-top:16px}header{margin-bottom:16px}.brand{gap:6px}.brand svg{width:32px}.pad{padding:14px}.toolbar{align-items:stretch;flex-direction:column}.controls{gap:8px;margin-top:12px}.controls button{font-size:13px;gap:6px;padding:10px 6px;justify-content:center}.controls kbd{display:none}.controls svg{width:25px}h2{font-size:16px}.hud{padding:12px 0}.stat small{font-size:11px}}
+
+#modelButton{width:100%;margin-top:10px;display:flex;justify-content:space-between;align-items:center;background:#222940;color:var(--cyan);font-size:14px;padding:9px 13px;min-height:40px}
+#modelButton span{font-size:18px;line-height:1}
+#hint{min-height:0}
+#settings{margin:auto;width:min(510px,94vw);max-height:94dvh;overflow:auto;background:#171b2e;color:#f7f7ff;border:1px solid #42496b;box-shadow:0 20px 75px #03040e99;padding:22px 26px;border-radius:21px}
+#settings::backdrop{background:#030511c9;backdrop-filter:blur(5px)}
+#settings h2{font-size:24px;margin:2px 0 0}
+#closePanel{border:0;background:transparent;min-height:32px;padding:0;width:32px;font:26px Arial;color:#c1caea}
+#settings p{margin:7px 0 12px;line-height:1.65;word-break:keep-all}
+#settings label{font-size:14px;margin-top:12px}
+.urlLine,.saveRow,.pairs{display:flex;gap:9px;align-items:end}
+.urlLine input,select{font:14px Arial,"Malgun Gothic",sans-serif;border-radius:10px;border:1px solid #41486a;background:#0f1324;color:#fff;padding:0 10px;min-width:0;height:44px}
+.urlLine input{flex:1}
+#settings button:not(#closePanel){min-height:44px;font-size:14px;padding:8px 12px}
+#settings button:disabled{cursor:not-allowed;opacity:.48}
+#settings select{display:block;width:100%;cursor:pointer}
+#settings select:focus-visible{outline:2px solid var(--cyan)}
+.pairs>div,.saveRow button{flex:1;min-width:0}
+.pairs>div:first-child label{color:var(--cyan)}
+.pairs>div:last-child label{color:var(--pink)}
+#settings #swap{font-size:20px;padding:0 10px}
+#stayText,#editorNote,#prediction,#how,#hint{overflow-wrap:anywhere}
+#stayText{margin-top:12px;color:#c9cde2;font-size:13px}
+#editorNote{background:#101424;border-radius:9px;margin:12px 0;color:var(--a);padding:10px 12px;font-size:13px}
+#editorNote.error{color:#ffb3c4}
+#settings .note{font-size:12px;color:#b3bad3;margin:9px 0}
+#settings #resetModel{display:block;padding:0;margin:0 auto;background:none;font-size:13px;text-decoration:underline;text-underline-offset:3px;border:none;color:#bbc2dc;min-height:32px}
+#up,#down{min-width:0}
+.controls span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.controls svg[hidden]{display:none}
+@media(max-width:540px){#settings{padding:17px}#settings h2{font-size:21px}#settings .saveRow{flex-direction:column;align-items:stretch}.pairs{gap:5px}#settings #swap{padding:0 8px}#settings p{font-size:12px}.urlLine input,select{font-size:16px}}
+
+</style>
+
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="45" height="42" viewBox="0 0 48 42" fill="none" stroke="#c6ff65" stroke-width="3"><circle cx="24" cy="21" r="14"></circle><ellipse cx="24" cy="21" rx="24" ry="6" transform="rotate(-32 24 21)"></ellipse><path d="M9 3v8M5 7h8"></path></svg><h1>ORBIT <span>SHIFT</span></h1></div>
+<button id="sound" aria-pressed="false">소리 꺼짐</button>
+</header>
+<div class="layout">
+<section class="panel" aria-label="게임">
+<div class="hud">
+<div class="stat"><small>점수</small><b id="score">0</b></div>
+<div class="stat"><small>연속 획득</small><b id="combo">0</b></div>
+<div class="stat"><small>수집한 보석</small><b id="count">0</b></div>
+<div class="stat"><small>최고 기록</small><b id="best">0</b></div>
+</div>
+<div class="stage">
+<canvas id="space" width="840" height="420" aria-label="보석과 같은 궤도로 이동하고 폭탄은 반대 궤도로 피하세요"></canvas>
+<div id="cover" hidden=""><strong id="headline"></strong><span id="summary"></span></div>
+</div>
+<div id="lifeBar" aria-live="polite" aria-atomic="true">
+<span>남은 기회 <span id="hearts" aria-hidden="true">♥♥♥♥♥</span></span>
+<span>누적 피해 <b id="damageCount">0 / 5</b></span>
+</div>
+<div class="pad">
+<div class="toolbar">
+<div><h2 id="mission" aria-live="polite">보석을 모으고 폭탄을 피하세요!</h2>
+<p id="guide">보석을 놓치거나 폭탄에 닿으면 하트가 하나 줄어요.</p></div>
+<button id="play" class="primary">게임 시작 ▶</button>
+</div>
+<div class="controls">
+<button id="up" class="on" aria-pressed="true"><svg data-sign="OPEN" viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M9 20V8q2-4 4 0v9V5q2-4 4 0v12V4q2-4 4 0v13V7q2-4 4 0v13l3-5q4-3 4 2l-6 12q-2 4-8 4-8 0-10-5L4 17q1-4 5 3Z"></path></svg><span>손바닥 · 위</span><kbd>↑</kbd></button>
+<button id="down" aria-pressed="false"><svg data-sign="FIST" viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M6 17V10q0-5 6-3 3-4 6-1 5-2 6 2 6-1 6 4v10l-5 9H12L5 21q-2-6 4-6h11q1 6-8 6M12 7v8m6-9v9m6-7v9"></path></svg><span>주먹 · 아래</span><kbd>↓</kbd></button>
+</div></div>
+</section>
+<aside class="panel pad">
+<div class="row"><h2>AI 손동작</h2><span id="status" class="status">연결 전</span></div>
+<div class="camera">
+<div id="empty"><svg width="40" viewBox="0 0 40 32" stroke="currentColor" stroke-width="2" fill="none"><rect x="2" y="6" width="25" height="20" rx="5"></rect><path d="M27 12l10-5v18l-10-5"></path><circle cx="10" cy="13" r="2" fill="currentColor"></circle></svg>카메라 미리보기</div>
+<canvas id="cam" width="224" height="224" hidden=""></canvas>
+</div>
+<div id="prediction">현재 입력 · 키보드 / 버튼</div>
+<div class="actions"><button id="connect">카메라 켜기</button><button id="check">모델 점검</button></div>
+<button id="modelButton" aria-haspopup="dialog">카메라 모델 설정 <span>›</span></button>
+<p id="hint" role="status">카메라를 켜서 손동작으로 조작하세요. 모델 점검은 카메라 없이 실행돼요.</p>
+<details><summary>손동작 조작법</summary>
+<ol><li id="how"></li>
+<li id="neutralHelp"></li>
+<li>인식이 흔들리면 손 전체가 중앙에 보이도록 하고 잠깐 멈춰 주세요.</li></ol>
+<a id="source" target="_blank" rel="noopener">학습 모델 보기 ↗</a></details>
+<section class="legend" aria-label="아이템 안내">
+  <h2>아이템 안내</h2>
+  <div><canvas width="96" height="96" id="normalIcon" aria-hidden="true"></canvas>일반 보석 <b>100~150점</b></div>
+  <div><canvas width="96" height="96" id="doubleIcon" aria-hidden="true"></canvas>2배 보석 <b>200~300점</b></div>
+  <div><canvas width="96" height="96" id="bombIcon" aria-hidden="true"></canvas>폭탄 <b>하트 −1</b></div>
+</section>
+</aside>
+</div>
+<footer>↑ ↓ 이동　·　Space 시작 / 일시정지　·　화면을 벗어나면 자동으로 멈춥니다.</footer>
+</main>
+<dialog id="settings" aria-labelledby="configTitle">
+  <div class="row"><span class="kicker">ORBIT SHIFT &nbsp;/&nbsp; AI</span><button id="closePanel" aria-label="닫기">×</button></div>
+  <h2 id="configTitle">카메라 모델 설정</h2>
+  <p>손동작의 역할만 바꿀 때는 아래에서 위와 아래를 선택하세요. 새 손 모양은 <a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener">Teachable Machine ↗</a>에서 이미지 모델로 학습한 뒤 연결하세요.</p>
+  <label for="modelUrl">이미지 모델 공유 주소</label>
+  <div class="urlLine">
+    <input id="modelUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://teachablemachine.withgoogle.com/models/…">
+    <button id="fetchLabels">불러오기</button>
+  </div>
+  <div class="pairs">
+    <div><label for="upClass">↑ 위로 이동</label><select id="upClass"></select></div>
+    <button id="swap" aria-label="위아래 바꾸기" title="위아래 바꾸기">⇄</button>
+    <div><label for="downClass">↓ 아래로 이동</label><select id="downClass"></select></div>
+  </div>
+  <div id="stayText"></div>
+  <div id="editorNote" role="status"></div>
+  <div class="saveRow"><button id="apply">적용하기</button><button class="primary" id="download">적용 후 HTML 저장</button></div>
+  <p class="note">적용한 설정은 이 페이지에서만 유지돼요. 다른 기기에서 쓰거나 GitHub에 올릴 때는 HTML로 저장하세요.</p>
+  <button id="resetModel">처음 제공된 모델로 되돌리기</button>
+</dialog>
+<script type="application/json" id="modelConfig">{"url":"https://teachablemachine.withgoogle.com/models/SbzwB5HXZ/","names":["fist","open","Class 3"],"up":"open","down":"fist"}</script>
+<script>
+'use strict';
+const cleanDocument=document.documentElement.cloneNode(true);
+const $ = id => document.getElementById(id);
+const c = $('space').getContext('2d');
+const read = key => {try{return localStorage.getItem('orbit.'+key)}catch{return null}};
+function save(key,value){try{localStorage.setItem('orbit.'+key,value)}catch{}}
+let best = Number(read('best'))||0, sound=false, audio;
+$('best').textContent=best;
+function tone(hz){
+  if(!sound || !audio)return;
+  const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+  osc.frequency.value=hz; osc.type='triangle';
+  gain.gain.setValueAtTime(.12,t);gain.gain.exponentialRampToValueAtTime(.001,t+.19);
+  osc.connect(gain).connect(audio.destination); osc.start();osc.stop(t+.2);
+}
+$('sound').onclick=()=>{
+  if(!audio && window.AudioContext) audio=new AudioContext();
+  audio?.resume(); sound=!sound;
+  $('sound').textContent=sound?'소리 켜짐':'소리 꺼짐';
+  $('sound').setAttribute('aria-pressed',sound);tone(640);
+};
+// 게임 상태와 기록. 보석을 놓치거나 폭탄에 닿으면 같은 하트에서 차감한다.
+const lanes=[119,287], playerX=152, maxHealth=5;
+const itemColors={normal:'#fff18a',double:'#65faff',bomb:'#ff829c'};
+let state='ready', lane=0, y=119, elapsed=0, score=0, combo=0, caught=0;
+let missedGems=0, bombHits=0, doubles=0, spawned=0;
+let feedbackLane=0, feedbackColor='', feedback='', effectTime=0, clock=0;
+let items=[], bag=[], particles=[];
+function damage(){return missedGems+bombHits}
+function move(n){
+  lane=n;
+  ['up','down'].forEach((id,i)=>{
+    $(id).classList.toggle('on',i===n);$(id).setAttribute('aria-pressed',i===n);
+  });
+}
+$('up').onclick=()=>move(0);$('down').onclick=()=>move(1);
+function hud(){
+  const lost=damage();
+  $('score').textContent=score;
+  $('count').textContent=caught;
+  $('combo').textContent=combo;
+  $('hearts').textContent='♥'.repeat(maxHealth-lost)+'♡'.repeat(lost);
+  $('damageCount').textContent=lost+' / '+maxHealth;
+  $('lifeBar').classList.toggle('danger',lost>=maxHealth-1);
+  $('mission').textContent=lost===maxHealth-1?'마지막 하트! 폭탄을 조심하세요.':'보석을 모으고 폭탄을 피하세요!';
+}
+function overlay(title,detail){
+  $('headline').textContent=title;$('summary').textContent=detail;$('cover').hidden=false;
+}
+// 시연에서 세 종류를 모두 볼 수 있도록 처음 세 아이템의 순서를 고정한다.
+// 이후 다섯 개씩 섞되 묶음이 바뀔 때 폭탄이 연달아 등장하지 않게 한다.
+function nextType(){
+  if(spawned<3)return ['normal','double','bomb'][spawned];
+  if(bag.length===0){
+    bag=['normal','normal','normal','double','bomb'];
+    for(let i=bag.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [bag[i],bag[j]]=[bag[j],bag[i]];
+    }
+    if(items[items.length-1].type==='bomb' && bag[0]==='bomb'){
+      [bag[0],bag[1]]=[bag[1],bag[0]];
+    }
+  }
+  return bag.shift();
+}
+function addItem(){
+  const type=nextType(), n=items.length;
+  // 목표 궤도는 정답을 뜻한다. 폭탄은 정답과 반대 궤도에 배치한다.
+  let target=spawned<3?spawned%2:Math.floor(Math.random()*2);
+  if(n>=2 && items[n-1].target===items[n-2].target)target=1-items[n-1].target;
+  const gap=Math.max(1.1,2.25-(spawned-1)*.067);
+  const time=n?items[n-1].time+gap:2.7;
+  items.push({type,target,lane:type==='bomb'?1-target:target,time});
+  spawned++;
+}
+function start(){
+  elapsed=-3;
+  score=combo=caught=missedGems=bombHits=doubles=spawned=effectTime=0;
+  particles=[];items=[];bag=[];
+  clearFlash();
+  while(items.length<4)addItem();
+  resume();
+}
+function resume(){
+  state='playing';$('cover').hidden=true;$('play').textContent='일시정지 Ⅱ';
+  hud();
+  $('guide').textContent='보석을 놓치거나 폭탄에 닿으면 하트가 하나 줄어요.';
+  if(elapsed<0)overlay(Math.ceil(-elapsed),'첫 보석은 위쪽 궤도에 있어요');
+}
+function pause(){
+  if(state!=='playing')return;
+  state='paused';overlay('일시정지','이어서 하려면 Space를 누르세요');$('play').textContent='계속하기 ▶';
+}
+function action(){if(state==='playing')pause();else if(state==='paused')resume();else start()}
+$('play').onclick=action;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('keydown',e=>{
+  if($('settings').open||e.target.matches?.('input,textarea,select,summary,a,#modelButton')||e.altKey||e.metaKey||e.ctrlKey)return;
+  if(!['Space','ArrowUp','ArrowDown'].includes(e.code))return;
+  e.preventDefault();if(e.repeat)return;
+  if(e.code==='Space')action();else move(e.code==='ArrowUp'?0:1);
+});
+function finish(){
+  state='done';
+  const record=score>best;
+  if(record){best=score;save('best',best);$('best').textContent=best}
+  overlay('게임 오버','보석 '+caught+'개 수집  ·  '+score+'점'+(record?'  ·  최고 기록!':''));
+  $('mission').textContent='놓친 보석 '+missedGems+'개 · 폭탄 충돌 '+bombHits+'회';
+  $('guide').textContent='2배 보석 '+doubles+'개 획득 · 다시 시작하면 하트 5개가 채워져요.';
+  $('play').textContent='다시 하기 ↻';
+}
+function clearFlash(){
+  $('score').classList.remove('boost');
+  $('lifeBar').classList.remove('hit');
+}
+function burst(color,amount){
+  for(let i=0;i<amount;i++){
+    particles.push({angle:i*2.4,speed:40+Math.random()*110,life:.52,y:lanes[lane],color});
+  }
+}
+// 한 아이템당 도착 순간에 한 번만 실행한다.
+function resolveItem(item){
+  const contact=lane===item.lane;
+  const bomb=item.type==='bomb';
+  feedbackLane=item.lane;effectTime=.68;
+  if(bomb && !contact){
+    feedback='SAFE';feedbackColor='#c6ff65';
+    return; // 폭탄 회피는 점수, 하트, 콤보를 모두 유지한다.
+  }
+  if(bomb || !contact){
+    if(bomb){bombHits++;burst(itemColors.bomb,32)}
+    else missedGems++;
+    combo=0;
+    feedback=bomb?'HIT −1':'MISS −1';feedbackColor='#ffafc4';
+    $('lifeBar').classList.add('hit');
+    tone(bomb?92:150);
+    return;
+  }
+  caught++;combo++;
+  const double=item.type==='double';
+  const base=100+Math.min(5,combo-1)*10;
+  const points=double?base*2:base;
+  if(double){doubles++;$('score').classList.add('boost')}
+  score+=points;
+  feedback='+'+points;feedbackColor=itemColors[item.type];
+  tone(double?1230:490+Math.min(combo,12)*44);
+  burst(feedbackColor,double?36:24);
+}
+function tick(dt){
+  if(state==='paused')return;
+  clock+=dt;y+=(lanes[lane]-y)*(1-Math.exp(-dt*19));if(effectTime>0){effectTime-=dt;if(effectTime<=0)clearFlash()}
+  particles=particles.filter(p=>(p.life-=dt)>0);
+  if(state!=='playing')return;
+  elapsed+=dt;
+  if(elapsed<0){overlay(Math.ceil(-elapsed),'첫 보석은 위쪽 궤도에 있어요');return}
+  $('cover').hidden=true;
+  if(elapsed<items[0].time)return;
+  resolveItem(items.shift());
+  hud();
+  if(damage()>=maxHealth){finish();return}
+  addItem();
+}
+
+// 배경은 한 번만 그려 두고, 매 프레임에는 움직이는 물체만 다시 그린다.
+const bg=document.createElement('canvas');bg.width=840;bg.height=420;
+const b=bg.getContext('2d');
+function gradient(ctx,y,h,colors){
+  const g=ctx.createLinearGradient(0,y,0,y+h);
+  colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));return g;
+}
+b.fillStyle=gradient(b,0,420,['#0e1237','#292359','#643983','#eb7693','#ffb576']);
+b.fillRect(0,0,840,420);
+let seed=85;
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+for(let i=0;i<250;i++){
+  const x=random()*840,y0=random()*345,s=i%16===0?3:1.4;
+  b.fillStyle=i%2?'#bbd5ff99':'#fff2d2bb';b.fillRect(x,y0,s,s);
+  if(s===3){b.fillRect(x-3,y0+1,9,1);b.fillRect(x+1,y0-3,1,9)}
+}
+const haze=b.createRadialGradient(633,186,65,633,186,188);
+haze.addColorStop(0,'#ffab8255');haze.addColorStop(1,'#ffac8600');
+b.fillStyle=haze;b.fillRect(420,0,420,420);
+b.save();b.translate(633,186);b.rotate(-.32);
+function ring(width,color,start,end){
+  b.beginPath();b.ellipse(0,0,192,34,0,start,end);b.strokeStyle=color;b.lineWidth=width;b.stroke();
+}
+ring(13,'#e2bfff87',Math.PI,Math.PI*2);
+b.save();b.beginPath();b.arc(0,0,105,0,Math.PI*2);b.clip();
+b.fillStyle=gradient(b,-105,210,['#ffdc9c','#ff9b96','#ce608d','#7e4287','#442b69']);b.fillRect(-106,-106,212,212);
+for(let i=0;i<27;i++){
+  const top=random()*210-105;
+  b.fillStyle=i%2?'#fff8bd21':'#5d234b18';b.fillRect(-106,top,212,random()*8);
+}
+b.restore();ring(16,'#ffcaa692',0,Math.PI);ring(3,'#fff3d9ac',0,Math.PI);
+b.restore();
+for(let j=0;j<3;j++){
+  b.fillStyle=['#693c77','#3f2b64','#191837'][j];
+  for(let x=0;x<840;x+=4){
+    const h=12+Math.round((2+Math.cos(x*.027+j*3)+Math.sin(x*.049+j)+random()*.28)*(23-7*j))*2;
+    b.fillRect(x,420-h/2,4,h);
+  }
+}
+for(const yy of lanes){
+  b.fillStyle='#11112c75';b.fillRect(0,yy-43,840,86);
+  b.strokeStyle='#ffffff6b';b.lineWidth=1.5;b.setLineDash([8,10]);
+  b.beginPath();b.moveTo(0,yy);b.lineTo(840,yy);b.stroke();b.setLineDash([]);
+}
+const sprite=[
+'      00000000    ',
+'    00wwwwwwww0   ',
+'   0wwwwwwwwwww0  ',
+'   0wss0000000000 ',
+'  0wws0ccbbbbbnn0 ',
+'  0wws0cwwbbnbnn0 ',
+'  0ssw0cbbnnnbnn0 ',
+'   0ssw000000000  ',
+' 0000sswwwwww00   ',
+'0ccs0000000000 00 ',
+'0bbs0wwwwccww00ww0',
+'0bbs0wwssccwwwwss0',
+'0nns0sswwwws00000 ',
+' 00000sssss0      ',
+' 0www00wwww0      ',
+' 0sss000wwww0     ',
+'  0000 0ssss0     ',
+'        0000      '];
+const ink={'0':'#0c102b',w:'#f1f5ff',s:'#9cadd7',c:'#74f9ff',b:'#258bcf',n:'#23204d'};
+function astronaut(){
+  c.save();c.translate(playerX-36,y-36+3*Math.sin(clock*4));
+  for(let i=0;i<4;i++){
+    c.fillStyle=['#52b8ff55','#60eaff88','#6cfeff','#ecffff'][i];
+    const len=88-i*19+8*Math.cos(clock*21+i);
+    c.fillRect(-len,39+i*2,len+4,17-i*4);
+  }
+  sprite.forEach((row,r)=>[...row].forEach((v,k)=>{
+    if(ink[v]){c.fillStyle=ink[v];c.fillRect(k*4,r*4,4,4)}
+  }));
+  c.restore();
+}
+// 게임 화면과 범례에 같은 아이콘을 사용한다.
+function polygon(ctx,points,fill){
+  ctx.beginPath();ctx.moveTo(...points[0]);
+  for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+}
+function crystal(ctx,double){
+  ctx.shadowColor=double?'#2cecff':'#ffbb19';ctx.shadowBlur=19;
+  const w=double?31:22,h=double?34:28;
+  polygon(ctx,[[0,-h],[w,0],[0,h],[-w,0]],double?'#deffff':'#fff8bb');
+  ctx.shadowBlur=0;
+  const v=[[0,4-h],[w-4,0],[0,h-4],[4-w,0]];
+  const colors=double?['#8cffff','#00baff','#4070fd','#2ceaff']:['#fff584','#ffb619','#ff872c','#ffda37'];
+  colors.forEach((col,i)=>polygon(ctx,[v[i],v[(i+1)%4],[0,0]],col));
+  if(double){
+    ctx.fillStyle='#0c2148';ctx.fillRect(-22,-13,44,26);
+    ctx.fillStyle='#aaffff';ctx.font='900 23px Arial';ctx.textAlign='center';
+    ctx.fillText('×2',0,8);
+  }
+  ctx.fillStyle='#fff';
+  const x=double?-13:-9,y=double?-18:-11;
+  ctx.fillRect(x-5,y-1,11,3);ctx.fillRect(x-1,y-5,3,11);
+}
+function bombIcon(ctx){
+  ctx.shadowColor='#ff315b';ctx.shadowBlur=17;
+  ctx.fillStyle='#fe506c';ctx.beginPath();ctx.arc(0,5,28,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#20132e';ctx.beginPath();ctx.arc(0,5,24,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff7589';ctx.fillRect(-9,-26,18,7);
+  ctx.fillStyle='#171329';ctx.fillRect(-6,-25,12,5);
+  ctx.fillStyle='#ffcd67';ctx.fillRect(-2,-33,5,8);ctx.fillRect(0,-34,14,4);
+  polygon(ctx,[[15,-44],[18,-36],[26,-37],[21,-31],[25,-24],[16,-27],[10,-22],[11,-30],[6,-35],[13,-36]],'#ffcf54');
+  ctx.fillStyle='#fff';ctx.fillRect(14,-35,5,6);
+  ctx.fillStyle='#ff6b7b';ctx.fillRect(-4,-11,8,19);ctx.fillRect(-4,12,8,7);
+  ctx.fillStyle='#9878aa';ctx.fillRect(-17,-7,5,5);ctx.fillRect(-20,-2,4,7);
+}
+function drawItem(ctx,type,x,y){
+  ctx.save();ctx.translate(x,y);
+  if(type==='bomb')bombIcon(ctx);
+  else crystal(ctx,type==='double');
+  ctx.restore();
+}
+for(const type of ['normal','double','bomb']){
+  const icon=$(type+'Icon').getContext('2d');
+  drawItem(icon,type,48,50);
+}
+function draw(){
+  c.drawImage(bg,0,0);
+  for(let i=0;i<24;i++){
+    c.fillStyle='#e8f5ff66';c.fillRect(840-((clock*52+i*137)%860),i*53%410,2+i%7,2);
+  }
+  lanes.forEach((v,i)=>{
+    c.fillStyle=i===lane?(i===0?'#64f4ff':'#ffadca'):'#b8acd9';
+    c.font='bold 20px Arial';c.fillText(i===0?'▲':'▼',24,v+7);
+  });
+  if(state==='ready'){
+    drawItem(c,'normal',340,119);drawItem(c,'double',522,287);drawItem(c,'bomb',735,119);
+  }else for(const item of items){
+    const x=playerX+(item.time-Math.max(0,elapsed))*265;
+    if(x>880)break;
+    drawItem(c,item.type,x,lanes[item.lane]+3*Math.sin(clock*5+x*.015));
+  }
+  astronaut();
+  for(const p of particles){
+    const radius=(.52-p.life)*p.speed+20;
+    c.fillStyle=p.color;c.fillRect(playerX+Math.cos(p.angle)*radius,p.y+Math.sin(p.angle)*radius,5,5);
+  }
+  if(effectTime>0){
+    c.save();c.fillStyle=feedbackColor;c.font='bold 27px Consolas, monospace';
+    c.strokeStyle='#120e29';c.lineWidth=5;
+    const yy=lanes[feedbackLane]-15-(.68-effectTime)*32;
+    c.strokeText(feedback,197,yy);c.fillText(feedback,197,yy);c.restore();
+  }
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;tick(dt);draw();requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// 다른 PC에서도 동일한 모델을 사용한다.
+const video=document.createElement('video'), preview=$('cam').getContext('2d');
+video.muted=true;video.playsInline=true;
+let stream=null,model=null,session=0,previous='',streak=0;
+// 학습 모델 주소와 클래스 배정은 파일 상단의 JSON에 보관한다.
+// 저장할 때는 실행 중인 화면이나 카메라 데이터가 아닌 최초 문서에서 시작한다.
+const originalModel={url:'https://teachablemachine.withgoogle.com/models/e3Ksyq14O/',names:['FIST','OPEN','NONE'],up:'OPEN',down:'FIST'};
+let config=JSON.parse($('modelConfig').textContent);
+const panel=$('settings');
+const displayName=name=>({OPEN:'손바닥',FIST:'주먹',NONE:'손 없음'})[name.toUpperCase()]||name;
+const pretty=name=>displayName(name)===name?name:name+' · '+displayName(name);
+let draft=null, loading=null;
+function validNames(arr){
+  return Array.isArray(arr)&&arr.length>=2&&arr.every(n=>typeof n==='string'&&n.trim())&&new Set(arr).size===arr.length;
+}
+function baseUrl(value){
+  const match=value.trim().match(/^https:\/\/teachablemachine\.withgoogle\.com\/models\/([a-zA-Z0-9_-]+)(?:\/(?:(?:model|metadata)\.json)?)?(?:[?#].*)?$/i);
+  return match?'https://teachablemachine.withgoogle.com/models/'+match[1]+'/':'';
+}
+const icons=new Map(['OPEN','FIST'].map(key=>[key,document.querySelector('[data-sign="'+key+'"]').cloneNode(true)]));
+function renderControls(){
+  $('source').href=config.url;
+  // 별도 클래스에는 방향 화살표를 사용한다.
+  for(const [action,dir] of [['up','위'],['down','아래']]){
+    const name=config[action],btn=$(action),label=displayName(name)+' · '+dir;
+    const src=icons.get(name.toUpperCase());
+    if(src)btn.querySelector('svg').replaceWith(src.cloneNode(true));
+    btn.querySelector('svg').toggleAttribute('hidden',!src);
+    btn.querySelector('span').textContent=label;
+    btn.title=label;
+  }
+  $('how').textContent=pretty(config.up)+' → 위, '+pretty(config.down)+' → 아래';
+  $('neutralHelp').textContent='선택하지 않은 동작이거나 인식이 불확실하면 현재 궤도를 유지해요.';
+}
+function message(text,err=false){
+  $('editorNote').textContent=text;
+  $('editorNote').classList.toggle('error',err);
+}
+function validate(){
+  const up=$('upClass').value,down=$('downClass').value;
+  const ready=draft && draft.url===baseUrl($('modelUrl').value) && !loading;
+  $('upClass').disabled=$('downClass').disabled=$('swap').disabled=!ready;
+  $('apply').disabled=$('download').disabled=!(ready&&up&&down&&up!==down);
+  $('fetchLabels').disabled=!!loading;
+  const hold=ready?draft.names.filter(n=>n!==up&&n!==down):[];
+  $('stayText').textContent=ready?(hold.length?'위치 유지 · '+hold.map(pretty).join(', '):'두 동작만 사용해요. 손이 없는 상태도 학습하면 오인식을 줄일 수 있어요.'):'';
+  if(loading)message('모델에서 클래스 목록을 읽는 중이에요…');
+  else if(!ready)message('새 모델 주소를 넣고 불러오기를 누르세요.');
+  else if(!up||!down)message('위와 아래에 사용할 동작을 각각 선택하세요.');
+  else if(up===down)message('위와 아래에 서로 다른 동작을 선택하세요.',true);
+  else message(displayName(up)+' → 위   /   '+displayName(down)+' → 아래');
+}
+function showChoices(cfg){
+  draft=cfg;$('modelUrl').value=cfg.url;
+  for(const key of ['up','down']){
+    const sel=$(key+'Class');
+    sel.replaceChildren(new Option('동작 선택',''));
+    for(const name of cfg.names)sel.add(new Option(pretty(name),name));
+    sel.value=cfg[key]||'';
+  }
+  validate();
+}
+function cancelRead(){
+  if(loading)loading.abort();
+  loading=null;
+}
+$('modelButton').onclick=()=>{
+  pause();
+  if(stream || $('connect').disabled)disconnect('모델 설정을 마친 뒤 카메라를 다시 켜세요.');
+  showChoices(config);
+  panel.showModal();
+};
+$('closePanel').onclick=()=>panel.close();
+panel.addEventListener('close',cancelRead);
+$('modelUrl').oninput=()=>{cancelRead();validate()};
+$('upClass').onchange=$('downClass').onchange=validate;
+$('swap').onclick=()=>{
+  const a=$('upClass'),b=$('downClass');
+  [a.value,b.value]=[b.value,a.value];validate();
+};
+$('resetModel').onclick=()=>{cancelRead();showChoices(originalModel);message('초기 모델을 선택했어요. 적용 버튼으로 확정하세요.')};
+$('fetchLabels').onclick=async()=>{
+  const url=baseUrl($('modelUrl').value);
+  if(!url)return message('Teachable Machine의 이미지 모델 공유 주소를 확인하세요.',true);
+  const req=loading=new AbortController();
+  const timer=setTimeout(()=>req.abort(),15000);
+  validate();
+  try{
+    const res=await fetch(url+'metadata.json',{signal:req.signal,cache:'no-store'});
+    if(!res.ok)throw Error();
+    const meta=await res.json();
+    if(req!==loading)return;
+    loading=null;
+    if(!validNames(meta.labels)|| (meta.packageName && meta.packageName!=='@teachablemachine/image')){
+      draft=null;validate();message('서로 다른 클래스가 2개 이상인 이미지 모델을 사용하세요.',true);return;
+    }
+    const names=meta.labels;
+    const choose=(key,usual)=>url===config.url&&names.includes(config[key])?config[key]:names.find(n=>n.toUpperCase()===usual)||'';
+    showChoices({url,names,up:choose('up','OPEN'),down:choose('down','FIST')});
+  }catch(e){
+    if(req!==loading)return;
+    loading=null;validate();message('목록을 읽지 못했어요. 공유 주소와 인터넷 연결을 확인하세요.',true);
+  }finally{clearTimeout(timer)}
+};
+function saveHtml(){
+  const doc=cleanDocument.cloneNode(true);
+  doc.querySelector('#modelConfig').textContent=JSON.stringify(config).replace(/</g,'\\u003c');
+  const file=new Blob(['<!doctype html>\n',doc.outerHTML],{type:'text/html;charset=utf-8'});
+  const href=URL.createObjectURL(file),a=document.createElement('a');
+  a.download='index.html';a.href=href;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(href),60000);
+}
+function applyChanges(download){
+  validate();
+  if($('apply').disabled)return;
+  const next={url:draft.url,names:[...draft.names],up:$('upClass').value,down:$('downClass').value};
+  disconnect('설정을 적용했어요. 카메라를 켜서 확인하세요.');
+  if(model && (config.url!==next.url||config.names.join('\n')!==next.names.join('\n'))){
+    model.dispose?.();model=null;
+  }
+  config=next;
+  renderControls();
+  if(download)saveHtml();
+  panel.close();
+}
+$('apply').onclick=()=>applyChanges(false);
+$('download').onclick=()=>applyChanges(true);
+renderControls();
+
+function applyPrediction(results){
+  const top=results.reduce((a,b)=>a.probability>b.probability?a:b);
+  const name=top.className, candidate=top.probability>=.85?name:'';
+  streak=candidate===previous?streak+1:1;previous=candidate;
+  const stable=candidate && streak>=3;
+  let action='위치 유지';
+  if(stable && name===config.up){move(0);action='위'}
+  if(stable && name===config.down){move(1);action='아래'}
+  $('prediction').textContent=displayName(name)+' '+Math.round(top.probability*100)+'% · '+action;
+}
+function script(src){
+  return new Promise((resolve,reject)=>{
+    const el=document.createElement('script');el.src=src;el.onload=resolve;
+    el.onerror=()=>reject(new Error('AI 라이브러리 로드 실패. 인터넷 연결을 확인하세요.'));
+    document.head.appendChild(el);
+  });
+}
+function disconnect(message){
+  session++;
+  if(stream)stream.getTracks().forEach(track=>track.stop());
+  stream=null;video.srcObject=null;
+  preview.clearRect(0,0,224,224);
+  previous='';streak=0;
+  $('cam').hidden=true;$('empty').hidden=false;
+  $('status').textContent='연결 전';$('status').classList.remove('live');
+  $('connect').textContent='카메라 켜기';$('connect').disabled=false;$('check').disabled=false;
+  $('prediction').textContent='현재 입력 · 키보드 / 버튼';$('hint').textContent=message;
+}
+async function predict(id){
+  if(id!==session || !stream)return;
+  try{
+    const w=video.videoWidth,h=video.videoHeight,s=Math.min(w,h);
+    if(video.readyState>=2 && s && !document.hidden){
+      // 웹캠 중앙을 정사각형으로 자르고 좌우로 반전한 미리보기와 동일한 영상을 사용한다.
+      preview.setTransform(-1,0,0,1,224,0);
+      preview.drawImage(video,(w-s)/2,(h-s)/2,s,s,0,0,224,224);
+      const results=await model.predict($('cam'));
+      if(id!==session)return;
+      applyPrediction(results);
+    }
+    setTimeout(()=>predict(id),55);
+  }catch{if(id===session){pause();disconnect('인식이 중단됐어요. 모델을 다시 연결하세요.')}}
+}
+$('connect').onclick=()=>connectAI(false);
+$('check').onclick=()=>connectAI(true);
+async function connectAI(checkOnly){
+  if(stream){pause();disconnect('카메라가 꺼졌어요. 버튼과 방향키를 사용할 수 있어요.');return}
+  const base=config.url;
+  if(!checkOnly && !navigator.mediaDevices?.getUserMedia){$('hint').textContent='카메라를 쓰려면 Chrome에서 localhost 또는 HTTPS로 여세요.';return}
+  pause();const id=++session;
+  $('connect').disabled=true;$('check').disabled=true;$('status').textContent='연결 중';
+  $('hint').textContent='모델을 불러오고 있어요…';
+  let error='모델을 불러올 수 없어요. 공유 주소와 인터넷 연결을 확인하세요.';
+  try{
+    if(!window.tf)await script('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js');
+    if(!window.tmImage)await script('https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js');
+    const trained=model || await tmImage.load(base+'model.json',base+'metadata.json');
+    if(id!==session){if(trained!==model)trained.dispose?.();return}
+    const classes=trained.getClassLabels?.() || (await (await fetch(base+'metadata.json')).json()).labels;
+    if(id!==session)return;
+    const names=classes;
+    if(!validNames(names)||!names.includes(config.up)||!names.includes(config.down)){
+      trained.dispose?.();model=null;disconnect('카메라 모델 설정에서 목록을 다시 불러와 위와 아래 동작을 정하세요.');return;
+    }
+    if(checkOnly){
+      error='테스트 이미지 예측에 실패했어요. 브라우저를 새로고침해 주세요.';
+      const sample=document.createElement('canvas');sample.width=sample.height=224;
+      const result=await trained.predict(sample);
+      if(id!==session)return;
+      if(result.length!==names.length || !result.every(r=>Number.isFinite(r.probability) && names.includes(r.className)))throw new Error('invalid prediction');
+      model=trained;
+      $('status').textContent='모델 준비됨';$('status').classList.add('live');
+      $('hint').textContent='모델 점검 통과 · '+names.join(' / ')+'. 카메라를 켜고 손동작을 확인하세요.';
+      $('connect').disabled=false;$('check').disabled=false;return;
+    }
+    model=trained;
+    $('hint').textContent='브라우저에서 카메라 사용을 허용하세요.';
+    error='카메라 권한을 허용하고 다른 앱이 카메라를 사용 중인지 확인하세요.';
+    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    if(id!==session){media.getTracks().forEach(t=>t.stop());return}
+    stream=media;video.srcObject=stream;await video.play();
+    if(id!==session)return;
+    stream.getVideoTracks()[0].onended=()=>{if(id===session){pause();disconnect('카메라 연결이 끊겼어요. 다시 연결하세요.')}};
+    $('cam').hidden=false;$('empty').hidden=true;
+    $('connect').disabled=false;$('connect').textContent='카메라 끄기';
+    $('status').textContent='AI 연결됨';$('status').classList.add('live');
+    $('hint').textContent=$('how').textContent;
+    predict(id);
+  }catch(e){if(id===session)disconnect(e.message?.startsWith('AI 라이브러리')?e.message:error)}
+};
+window.addEventListener('pagehide',()=>disconnect('카메라를 다시 연결하세요.'));
+
+</script></body></html>
